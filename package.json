@@ -19,7 +19,7 @@
     "lucide-react": "^1.16.0",
     "multer": "^2.5.0",
     "mysql2": "^3.26.6",
-    "nodemailer": "^10.6.6",
+    "nodemailer": "^10.6.7",
     "razorpay": "^2.9.6",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
