@@ -87,7 +87,11 @@ const AdminCategories = ({ onViewProducts }) => {
     e.preventDefault();
     const newName = editName.trim();
     if (!newName) return;
-    renameCategory(editingCategory, newName, editImage, editDesc.trim());
+    if (newName === editingCategory) {
+      updateCategoryMetadata(editingCategory, { image: editImage, desc: editDesc.trim() });
+    } else {
+      renameCategory(editingCategory, newName, editImage, editDesc.trim());
+    }
     setEditingCategory(null);
   };
 

@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef } from 'react';
 import { ShopProvider, ShopContext } from './context/ShopContext';
+import { trackPageView } from './utils/metaPixel';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CartModal from './components/CartModal';
@@ -35,6 +36,7 @@ function AppContent({ showSplash }) {
   // Sidebar drawers active states
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cartActiveTab, setCartActiveTab] = useState('cart'); // 'cart' | 'wishlist'
+  const lastTrackedUrlRef = useRef(window.location.pathname + window.location.search);
 
   // URL-based routing
   useEffect(() => {
@@ -108,6 +110,12 @@ function AppContent({ showSplash }) {
       }
     } else if (urlMap[currentPage] && window.location.pathname !== urlMap[currentPage]) {
       window.history.pushState({}, '', urlMap[currentPage]);
+    }
+
+    const currentFullUrl = window.location.pathname + window.location.search;
+    if (currentFullUrl !== lastTrackedUrlRef.current) {
+      lastTrackedUrlRef.current = currentFullUrl;
+      trackPageView(currentPage);
     }
 
     // Dynamic SEO Configuration Map
@@ -203,7 +211,7 @@ function AppContent({ showSplash }) {
     updateMetaTag('twitter:title', config.title);
     updateMetaTag('twitter:description', config.description);
 
-  }, [currentPage]);
+  }, [currentPage, activeQuickView]);
 
   // Initialize AOS scroll trigger library
   useEffect(() => {
@@ -224,7 +232,7 @@ function AppContent({ showSplash }) {
       AOS.refreshHard();
     }, 150);
     return () => clearTimeout(timer);
-  }, [currentPage]);
+  }, [currentPage, activeQuickView]);
 
   const renderActivePage = () => {
     switch (currentPage) {

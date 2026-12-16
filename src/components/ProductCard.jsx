@@ -1,6 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { ShopContext } from '../context/ShopContext';
 import { Heart, Eye } from 'lucide-react';
+import SafeImage from './SafeImage';
 
 const getShortCategoryName = (category) => {
   const mapping = {
@@ -112,9 +113,10 @@ export default function ProductCard({ product, index = 0 }) {
             </span>
           </div>
         )}
-        <img
+        <SafeImage
           src={product.image}
           alt={product.name}
+          fallbackLabel="Image Coming Soon"
           className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ease-in-out p-1"
           loading={index < 6 ? 'eager' : 'lazy'}
           fetchPriority={index < 3 ? 'high' : 'auto'}

@@ -2,6 +2,8 @@ import React, { useState, useContext, useEffect, useRef } from 'react';
 import { ShopContext } from '../context/ShopContext';
 import { X, ShoppingBag, Heart, Star, ShieldCheck, Minus, Plus, ArrowLeft } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
+import SafeImage from '../components/SafeImage';
+import { trackViewContent } from '../utils/metaPixel';
 
 export default function ProductDetails() {
   const { activeQuickView, setActiveQuickView, addToCart, wishlist, toggleWishlist, getProductPrice, isLoggedIn, setCurrentPage, products } = useContext(ShopContext);
@@ -10,6 +12,7 @@ export default function ProductDetails() {
   const [isAdded, setIsAdded] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const pageContainerRef = useRef(null);
+  const lastViewedProductIdRef = useRef(null);
 
   const handleShare = async () => {
     if (!activeQuickView) return;
@@ -63,11 +66,11 @@ export default function ProductDetails() {
   // Sync selectedWeight and quantity resets when product changes
   useEffect(() => {
     if (activeQuickView) {
-      setSelectedWeight(
+      const defaultWeight =
         activeQuickView.weightLabels && activeQuickView.weightLabels.length > 0
           ? activeQuickView.weightLabels[0].value
-          : '250g'
-      );
+          : '250g';
+      setSelectedWeight(defaultWeight);
       setQuantity(1);
       isAdded && setIsAdded(false);
       
@@ -75,6 +78,18 @@ export default function ProductDetails() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [activeQuickView]);
+
+  // Track Meta Pixel ViewContent once per viewed product
+  useEffect(() => {
+    if (activeQuickView && lastViewedProductIdRef.current !== activeQuickView.id) {
+      lastViewedProductIdRef.current = activeQuickView.id;
+      const defaultWeight =
+        activeQuickView.weightLabels && activeQuickView.weightLabels.length > 0
+          ? activeQuickView.weightLabels[0].value
+          : '250g';
+      trackViewContent(activeQuickView, getProductPrice(activeQuickView, defaultWeight));
+    }
+  }, [activeQuickView, getProductPrice]);
 
   if (!activeQuickView) {
     return (
@@ -151,10 +166,11 @@ export default function ProductDetails() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 mb-12">
         
         {/* Product Image Section */}
-        <div className="bg-white rounded-3xl border border-orange-100/50 p-6 flex items-center justify-center shadow-xs aspect-square md:aspect-auto md:h-[500px]">
-          <img
+        <div className="bg-white rounded-3xl border border-orange-100/50 p-6 flex items-center justify-center shadow-xs aspect-square md:aspect-auto md:h-[500px] overflow-hidden">
+          <SafeImage
             src={product.image}
             alt={product.name}
+            fallbackLabel="Image Coming Soon"
             className="w-full h-full max-h-[420px] object-contain"
           />
         </div>

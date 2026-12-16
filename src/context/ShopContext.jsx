@@ -1,4 +1,5 @@
 import React, { createContext, useState, useEffect } from 'react';
+import { trackAddToCart } from '../utils/metaPixel';
 
 export const ShopContext = createContext();
 
@@ -2424,6 +2425,7 @@ export const ShopProvider = ({ children }) => {
 
   // Add to Cart
   const addToCart = (product, weight = '250g', qty = 1) => {
+    trackAddToCart(product, getProductPrice(product, weight), qty);
     setCart((prevCart) => {
       const existingItemIndex = prevCart.findIndex(
         (item) => item.product.id === product.id && item.weight === weight
@@ -2975,7 +2977,7 @@ export const ShopProvider = ({ children }) => {
       return updated;
     });
 
-    fetch(`${API_BASE}/categories/${oldName}/rename`, {
+    fetch(`${API_BASE}/categories/${encodeURIComponent(oldName)}/rename`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ newName, image: finalImage, description: finalDesc })

@@ -193,15 +193,21 @@ try {
 }
 
 // Mail Transporter Configuration
+const smtpPort = parseInt(String(process.env.SMTP_PORT || '587').trim(), 10);
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || 'smtp.gmail.com',
-  port: parseInt(process.env.SMTP_PORT || '587'),
-  secure: process.env.SMTP_PORT === '465',
+  host: (process.env.SMTP_HOST || 'smtp.gmail.com').trim(),
+  port: smtpPort,
+  secure: smtpPort === 465,
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASSWORD
   }
 });
+
+// Default sender address: matches SMTP_USER when SMTP_FROM is omitted (required by Hostinger/webmail SMTP)
+const getDefaultMailFrom = () =>
+  process.env.SMTP_FROM ||
+  (process.env.SMTP_USER ? `"SVADA FARMS" <${process.env.SMTP_USER}>` : '"SVADA FARMS" <svadafarms@gmail.com>');
 
 // Verify SMTP connection
 transporter.verify((error, success) => {
@@ -777,14 +783,21 @@ app.put('/api/categories/:oldName/rename', async (req, res) => {
   try {
     connection = await db.getConnection();
     await connection.beginTransaction();
-    
-    await connection.query(
-      "INSERT INTO categories (name, image, description) VALUES (?, ?, ?)",
-      [newName, image || '', description || '']
-    );
-    await connection.query("UPDATE products SET category = ? WHERE category = ?", [newName, oldName]);
-    await connection.query("DELETE FROM categories WHERE name = ?", [oldName]);
-    
+
+    if (oldName === newName) {
+      await connection.query(
+        "INSERT INTO categories (name, image, description) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE image = ?, description = ?",
+        [newName, image || '', description || '', image || '', description || '']
+      );
+    } else {
+      await connection.query(
+        "INSERT INTO categories (name, image, description) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE image = ?, description = ?",
+        [newName, image || '', description || '', image || '', description || '']
+      );
+      await connection.query("UPDATE products SET category = ? WHERE category = ?", [newName, oldName]);
+      await connection.query("DELETE FROM categories WHERE name = ?", [oldName]);
+    }
+
     await connection.commit();
     
     // Update fallback files in sync
@@ -1368,7 +1381,7 @@ app.post('/api/auth/send-otp', async (req, res) => {
     }
 
     const mailOptions = {
-      from: process.env.SMTP_FROM || '"SVADA FARMS" <svadafarms@gmail.com>',
+      from: getDefaultMailFrom(),
       to: email,
       subject: `SVADA FARMS Account Verification Code: ${otp}`,
       html: `
@@ -1827,7 +1840,7 @@ app.post('/api/admin/forgot-password', async (req, res) => {
     const resetLink = `${origin}/admin-reset-password?token=${token}`;
 
     const mailOptions = {
-      from: process.env.SMTP_FROM || '"SVADA FARMS" <svadafarms@gmail.com>',
+      from: getDefaultMailFrom(),
       to: 'svadafarms@gmail.com',
       subject: `SVADA FARMS Admin Panel Password Reset Link`,
       html: `

@@ -2,6 +2,7 @@ import React, { useContext, useState, useEffect } from 'react';
 import { ShopContext } from '../context/ShopContext';
 import { DEFAULT_CATEGORY_METADATA } from '../context/ShopContext';
 import ProductCard from '../components/ProductCard';
+import SafeImage from '../components/SafeImage';
 import { 
   ArrowRight, ShieldCheck, Heart, Award, Leaf, Flame, 
   Sparkles, MessageCircle, Star, Truck, ShieldAlert,
@@ -262,9 +263,10 @@ export default function Home() {
               >
                 {/* Category Image */}
                 <div className="w-full aspect-[3/2] overflow-hidden bg-[#FAF7F2] flex items-center justify-center">
-                  <img
+                  <SafeImage
                     src={cat.image}
                     alt={cat.name}
+                    fallbackLabel={cat.name}
                     className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>

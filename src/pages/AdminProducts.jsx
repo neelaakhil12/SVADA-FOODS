@@ -1,6 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { ShopContext } from '../context/ShopContext';
 import { Plus, Edit, Trash2, Search, X, Save, Upload } from 'lucide-react';
+import SafeImage from '../components/SafeImage';
 
 const AdminProducts = ({ categoryFilter: propCategoryFilter, setCategoryFilter: propSetCategoryFilter }) => {
   const { products, categories, addProduct, updateProduct, deleteProduct } = useContext(ShopContext);
@@ -427,11 +428,14 @@ const AdminProducts = ({ categoryFilter: propCategoryFilter, setCategoryFilter: 
                 filteredProducts.map((product) => (
                   <tr key={product.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className="w-12 h-12 object-cover rounded-lg"
-                      />
+                      <div className="w-12 h-12 rounded-lg overflow-hidden">
+                        <SafeImage
+                          src={product.image}
+                          alt={product.name}
+                          compact
+                          className="w-12 h-12 object-cover rounded-lg"
+                        />
+                      </div>
                     </td>
                     <td className="px-6 py-4 max-w-[280px] break-words">
                       <div className="text-sm font-medium text-gray-900">{product.name}</div>
