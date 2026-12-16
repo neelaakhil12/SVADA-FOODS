@@ -751,11 +751,14 @@ export default function Home() {
                 {/* Product Detail Card */}
                 {product && (
                   <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center gap-4">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="w-16 h-16 rounded-xl object-cover bg-white flex-shrink-0"
-                    />
+                    <div className="w-16 h-16 rounded-xl overflow-hidden bg-white flex-shrink-0">
+                      <SafeImage
+                        src={product.image}
+                        alt={product.name}
+                        compact
+                        className="w-16 h-16 rounded-xl object-cover bg-white"
+                      />
+                    </div>
                     <div className="flex-1 min-w-0">
                       <h4 className="font-bold text-sm text-white truncate">{product.name}</h4>
                       <p className="text-xs text-orange-200/60 line-clamp-1 mt-0.5">{product.category}</p>

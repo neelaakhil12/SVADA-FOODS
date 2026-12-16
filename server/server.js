@@ -297,8 +297,9 @@ app.use('/uploads', (req, res, next) => {
 app.use('/uploads', express.static(uploadsDir));
 
 
-// Serve React build static files in production
+// Serve React build static files in production, falling back to public/ for assets like videos
 app.use(express.static(path.join(__dirname, '../dist')));
+app.use(express.static(path.join(__dirname, '../public')));
 
 // Database Keep-Alive: Ping database every 12 hours to prevent sleep mode
 setInterval(async () => {
@@ -1311,10 +1312,16 @@ app.put('/api/videos/:id', async (req, res) => {
   const { videoUrl, title, desc, keyword } = req.body;
 
   try {
-    await db.query(
+    const [result] = await db.query(
       `UPDATE watch_buy_videos SET videoUrl = ?, title = ?, \`desc\` = ?, keyword = ? WHERE id = ?`,
       [videoUrl, title, desc || '', keyword, id]
     );
+    if (result.affectedRows === 0) {
+      await db.query(
+        `INSERT INTO watch_buy_videos (id, videoUrl, title, \`desc\`, keyword) VALUES (?, ?, ?, ?, ?)`,
+        [id, videoUrl, title, desc || '', keyword]
+      );
+    }
     const v = fallbackVideos.find(item => item.id === id);
     if (v) {
       v.videoUrl = videoUrl;
