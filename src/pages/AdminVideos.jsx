@@ -1,7 +1,7 @@
 import React, { useState, useContext, useRef } from 'react';
 import { ShopContext } from '../context/ShopContext';
 import {
-  Video, Plus, Pencil, Trash2, Upload, Link, X, Check,
+  Video, Plus, Pencil, Trash2, Upload, X, Check,
   AlertCircle, Loader, Play, Film
 } from 'lucide-react';
 
@@ -20,7 +20,6 @@ export default function AdminVideos() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
-  const [uploadMode, setUploadMode] = useState('url'); // 'url' | 'file'
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -33,7 +32,6 @@ export default function AdminVideos() {
   const openAdd = () => {
     setForm(EMPTY_FORM);
     setEditingId(null);
-    setUploadMode('url');
     setUploadError('');
     setShowForm(true);
   };
@@ -46,7 +44,6 @@ export default function AdminVideos() {
       videoUrl: video.videoUrl || '',
     });
     setEditingId(video.id);
-    setUploadMode('url');
     setUploadError('');
     setShowForm(true);
   };
@@ -100,7 +97,7 @@ export default function AdminVideos() {
   // Save (add or update)
   const handleSave = async () => {
     if (!form.title.trim()) { setUploadError('Video title is required.'); return; }
-    if (!form.videoUrl.trim()) { setUploadError('Please provide a video URL or upload a file.'); return; }
+    if (!form.videoUrl.trim()) { setUploadError('Please upload a video file.'); return; }
     if (!form.keyword.trim()) { setUploadError('A search keyword is required.'); return; }
 
     setSaving(true);
@@ -123,8 +120,6 @@ export default function AdminVideos() {
     deleteWatchBuyVideo(id);
     setDeleteConfirmId(null);
   };
-
-  const isYouTube = (url) => url && (url.includes('youtube.com') || url.includes('youtu.be'));
 
   const getVideoThumbnail = (url) => {
     if (!url) return null;
@@ -338,82 +333,46 @@ export default function AdminVideos() {
                 <p className="text-xs text-gray-400 mt-1">Used to match and link a related product on the home page.</p>
               </div>
 
-              {/* Video Source */}
+              {/* Video File Upload */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Video Source <span className="text-red-500">*</span>
+                  Video File <span className="text-red-500">*</span>
                 </label>
 
-                {/* Toggle */}
-                <div className="flex rounded-xl overflow-hidden border border-gray-200 mb-3">
-                  <button
-                    onClick={() => setUploadMode('url')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2 text-sm font-medium transition-colors ${
-                      uploadMode === 'url'
-                        ? 'bg-[#3B1E0A] text-white'
-                        : 'bg-white text-gray-600 hover:bg-gray-50'
-                    }`}
-                  >
-                    <Link size={15} />
-                    URL / YouTube
-                  </button>
-                  <button
-                    onClick={() => setUploadMode('file')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2 text-sm font-medium transition-colors ${
-                      uploadMode === 'file'
-                        ? 'bg-[#3B1E0A] text-white'
-                        : 'bg-white text-gray-600 hover:bg-gray-50'
-                    }`}
-                  >
-                    <Upload size={15} />
-                    Upload File
-                  </button>
-                </div>
-
-                {uploadMode === 'url' ? (
+                <div>
                   <input
-                    type="text"
-                    name="videoUrl"
-                    value={form.videoUrl}
-                    onChange={handleChange}
-                    placeholder="https://youtube.com/... or /uploads/video.mp4"
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3B1E0A]/30 focus:border-[#3B1E0A]"
+                    ref={fileInputRef}
+                    type="file"
+                    accept="video/mp4,video/webm,video/ogg,video/quicktime"
+                    className="hidden"
+                    onChange={handleFileUpload}
                   />
-                ) : (
-                  <div>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="video/mp4,video/webm,video/ogg,video/quicktime"
-                      className="hidden"
-                      onChange={handleFileUpload}
-                    />
-                    <button
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={uploading}
-                      className="w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-300 rounded-xl py-6 text-sm text-gray-500 hover:border-[#3B1E0A] hover:text-[#3B1E0A] transition-colors disabled:opacity-50"
-                    >
-                      {uploading ? (
-                        <>
-                          <Loader size={22} className="animate-spin" />
-                          <span>Uploading…</span>
-                        </>
-                      ) : (
-                        <>
-                          <Upload size={22} />
-                          <span>Click to select a video file</span>
-                          <span className="text-xs text-gray-400">MP4, WebM, MOV · Max 200 MB</span>
-                        </>
-                      )}
-                    </button>
-                    {form.videoUrl && (
-                      <p className="text-xs text-green-600 mt-2 flex items-center gap-1">
-                        <Check size={13} />
-                        Uploaded: {form.videoUrl}
-                      </p>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    className="w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-300 rounded-xl py-6 text-sm text-gray-500 hover:border-[#3B1E0A] hover:text-[#3B1E0A] transition-colors disabled:opacity-50"
+                  >
+                    {uploading ? (
+                      <>
+                        <Loader size={22} className="animate-spin" />
+                        <span>Uploading…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload size={22} />
+                        <span>{form.videoUrl ? 'Click to replace video file' : 'Click to select a video file'}</span>
+                        <span className="text-xs text-gray-400">MP4, WebM, MOV · Max 200 MB</span>
+                      </>
                     )}
-                  </div>
-                )}
+                  </button>
+                  {form.videoUrl && (
+                    <p className="text-xs text-green-600 mt-2 flex items-center gap-1">
+                      <Check size={13} />
+                      Video ready: {form.videoUrl}
+                    </p>
+                  )}
+                </div>
               </div>
 
               {/* Error */}
@@ -427,21 +386,12 @@ export default function AdminVideos() {
               {/* Preview */}
               {form.videoUrl && !uploading && (
                 <div className="rounded-xl overflow-hidden bg-black aspect-video">
-                  {isYouTube(form.videoUrl) ? (
-                    <iframe
-                      src={form.videoUrl.replace('watch?v=', 'embed/')}
-                      className="w-full h-full"
-                      allowFullScreen
-                      title="preview"
-                    />
-                  ) : (
-                    <video
-                      src={form.videoUrl}
-                      className="w-full h-full object-contain"
-                      controls
-                      muted
-                    />
-                  )}
+                  <video
+                    src={form.videoUrl}
+                    className="w-full h-full object-contain"
+                    controls
+                    muted
+                  />
                 </div>
               )}
             </div>
