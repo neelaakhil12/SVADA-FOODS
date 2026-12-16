@@ -193,21 +193,49 @@ try {
 }
 
 // Mail Transporter Configuration
+const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
 const smtpPort = parseInt(String(process.env.SMTP_PORT || '587').trim(), 10);
-const transporter = nodemailer.createTransport({
-  host: (process.env.SMTP_HOST || 'smtp.gmail.com').trim(),
-  port: smtpPort,
-  secure: smtpPort === 465,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASSWORD
-  }
-});
+const smtpUser = (process.env.SMTP_USER || '').trim();
+const smtpPass = (process.env.SMTP_PASSWORD || '').trim();
+
+function createSmtpTransporter(port = smtpPort) {
+  return nodemailer.createTransport({
+    host: smtpHost,
+    port,
+    secure: port === 465,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+    auth: {
+      user: smtpUser,
+      pass: smtpPass
+    }
+  });
+}
+
+const transporter = createSmtpTransporter(smtpPort);
 
 // Default sender address: matches SMTP_USER when SMTP_FROM is omitted (required by Hostinger/webmail SMTP)
-const getDefaultMailFrom = () =>
-  process.env.SMTP_FROM ||
-  (process.env.SMTP_USER ? `"SVADA FARMS" <${process.env.SMTP_USER}>` : '"SVADA FARMS" <svadafarms@gmail.com>');
+const getDefaultMailFrom = () => {
+  const configuredFrom = (process.env.SMTP_FROM || '').trim();
+  if (configuredFrom) return configuredFrom;
+  return smtpUser ? `"SVADA FARMS" <${smtpUser}>` : '"SVADA FARMS" <svadafarms@gmail.com>';
+};
+
+async function sendMailWithFallback(mailOptions) {
+  try {
+    return await transporter.sendMail(mailOptions);
+  } catch (primaryErr) {
+    const connErrors = new Set(['ETIMEDOUT', 'ECONNREFUSED', 'ECONNRESET', 'ESOCKET', 'ENOTFOUND']);
+    const altPort = smtpPort === 465 ? 587 : 465;
+    if (connErrors.has(primaryErr.code)) {
+      console.warn(`Primary SMTP port ${smtpPort} failed (${primaryErr.code}), retrying on port ${altPort}...`);
+      const fallbackTransporter = createSmtpTransporter(altPort);
+      return await fallbackTransporter.sendMail(mailOptions);
+    }
+    throw primaryErr;
+  }
+}
 
 // Verify SMTP connection
 transporter.verify((error, success) => {
@@ -298,6 +326,30 @@ app.get('/api/health', async (req, res) => {
       database: 'disconnected', 
       error: error.message,
       timestamp: new Date().toISOString() 
+    });
+  }
+});
+
+// Safe SMTP diagnostic endpoint (never exposes SMTP_PASSWORD)
+app.get('/api/health/smtp', async (req, res) => {
+  const baseInfo = {
+    host: smtpHost,
+    port: smtpPort,
+    secure: smtpPort === 465,
+    user: smtpUser,
+    from: getDefaultMailFrom(),
+    passwordConfigured: Boolean(smtpPass)
+  };
+  try {
+    await transporter.verify();
+    res.json({ ok: true, ...baseInfo });
+  } catch (error) {
+    res.status(500).json({
+      ok: false,
+      ...baseInfo,
+      errorCode: error.code || null,
+      responseCode: error.responseCode || null,
+      errorMessage: error.message
     });
   }
 });
@@ -1466,11 +1518,14 @@ app.post('/api/auth/send-otp', async (req, res) => {
       `
     };
 
-    await transporter.sendMail(mailOptions);
+    await sendMailWithFallback(mailOptions);
     res.json({ success: true, message: "OTP sent successfully." });
   } catch (error) {
     console.error("Error sending OTP email:", error);
-    res.status(500).json({ error: "Failed to dispatch verification email. Please try again." });
+    res.status(500).json({
+      error: "Failed to dispatch verification email. Please try again.",
+      details: error.code || error.message
+    });
   }
 });
 
@@ -1913,7 +1968,7 @@ app.post('/api/admin/forgot-password', async (req, res) => {
       `
     };
 
-    await transporter.sendMail(mailOptions);
+    await sendMailWithFallback(mailOptions);
     res.json({ success: true, message: `A secure password reset link has been sent to ${targetEmail}.` });
   } catch (error) {
     console.error("Error sending admin reset link:", error);
