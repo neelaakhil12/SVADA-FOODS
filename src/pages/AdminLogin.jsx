@@ -2,10 +2,7 @@ import React, { useState, useContext, useEffect } from 'react';
 import { ShopContext } from '../context/ShopContext';
 import { Mail, Lock, ShieldCheck, ArrowRight, Eye, EyeOff, AlertCircle, KeyRound, CheckCircle } from 'lucide-react';
 
-const ADMIN_CREDENTIALS = {
-  email: import.meta.env.VITE_ADMIN_EMAIL || 'admin@svadafarms.com',
-  password: import.meta.env.VITE_ADMIN_PASSWORD || 'admin123'
-};
+const ALLOWED_ADMIN_EMAIL = 'support@svadafarms.com';
 
 export default function AdminLogin() {
   const { isAdmin, setIsAdmin, currentPage, setCurrentPage } = useContext(ShopContext);
@@ -35,6 +32,12 @@ export default function AdminLogin() {
     e.preventDefault();
     setError('');
     setSuccessMsg('');
+
+    if (email.trim().toLowerCase() !== ALLOWED_ADMIN_EMAIL) {
+      setError('Not an admin');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -65,6 +68,11 @@ export default function AdminLogin() {
     setSuccessMsg('');
     if (!email) return;
 
+    if (email.trim().toLowerCase() !== ALLOWED_ADMIN_EMAIL) {
+      setError('Not an admin');
+      return;
+    }
+
     setIsLoading(true);
     try {
       const res = await fetch(`${apiBase}/admin/forgot-password`, {
@@ -75,7 +83,7 @@ export default function AdminLogin() {
 
       const data = await res.json();
       if (res.ok && data.success) {
-        setSuccessMsg(data.message || 'A secure password reset link has been sent to svadafarms@gmail.com.');
+        setSuccessMsg(data.message || `A secure password reset link has been sent to ${ALLOWED_ADMIN_EMAIL}.`);
       } else {
         setError(data.error || 'Failed to request reset. Please try again.');
       }
@@ -135,7 +143,7 @@ export default function AdminLogin() {
                     onChange={(e) => setEmail(e.target.value)}
                     required
                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3B1E0A] focus:border-transparent text-sm"
-                    placeholder="svadafarms@gmail.com"
+                    placeholder="support@svadafarms.com"
                   />
                 </div>
               </div>
@@ -220,7 +228,7 @@ export default function AdminLogin() {
                         onChange={(e) => setEmail(e.target.value)}
                         required
                         className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3B1E0A] focus:border-transparent text-sm"
-                        placeholder="svadafarms@gmail.com"
+                        placeholder="support@svadafarms.com"
                       />
                     </div>
                   </div>

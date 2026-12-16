@@ -419,7 +419,7 @@ async function checkAndInitDatabase() {
       const [settingRows] = await db.query("SELECT COUNT(*) as count FROM settings");
       if (settingRows[0].count === 0) {
         console.log("Seeding settings table...");
-        await db.query("INSERT INTO settings (key_name, value_name) VALUES ('free_shipping_threshold', '3500'), ('shipping_cost', '90'), ('admin_email', 'svadafarms@gmail.com'), ('admin_password', 'admin123')");
+        await db.query("INSERT INTO settings (key_name, value_name) VALUES ('free_shipping_threshold', '3500'), ('shipping_cost', '90'), ('admin_email', 'support@svadafarms.com'), ('admin_password', 'admin123')");
         console.log("Settings seeded successfully.");
       } else {
         const [shippingRows] = await db.query("SELECT * FROM settings WHERE key_name = 'shipping_cost'");
@@ -429,8 +429,11 @@ async function checkAndInitDatabase() {
         }
         const [emailRows] = await db.query("SELECT * FROM settings WHERE key_name = 'admin_email'");
         if (emailRows.length === 0) {
-          await db.query("INSERT INTO settings (key_name, value_name) VALUES ('admin_email', 'svadafarms@gmail.com')");
+          await db.query("INSERT INTO settings (key_name, value_name) VALUES ('admin_email', 'support@svadafarms.com')");
           console.log("Seeded missing admin_email setting.");
+        } else if (emailRows[0].value_name !== 'support@svadafarms.com') {
+          await db.query("UPDATE settings SET value_name = 'support@svadafarms.com' WHERE key_name = 'admin_email'");
+          console.log("Updated admin_email setting to support@svadafarms.com.");
         }
         const [passRows] = await db.query("SELECT * FROM settings WHERE key_name = 'admin_password'");
         if (passRows.length === 0) {
@@ -1745,21 +1748,18 @@ app.post('/api/payments/verify', async (req, res) => {
 });
 
 // --- ADMIN AUTH ---
+const ALLOWED_ADMIN_EMAIL = 'support@svadafarms.com';
+
 async function getAdminCredentials() {
-  let email = process.env.VITE_ADMIN_EMAIL || 'svadafarms@gmail.com';
+  let email = ALLOWED_ADMIN_EMAIL;
   let password = process.env.VITE_ADMIN_PASSWORD || 'admin123';
   
   try {
-    const [emailRows] = await db.query("SELECT value_name FROM settings WHERE key_name = 'admin_email'");
-    if (emailRows.length > 0) {
-      email = emailRows[0].value_name;
-    }
     const [passRows] = await db.query("SELECT value_name FROM settings WHERE key_name = 'admin_password'");
     if (passRows.length > 0) {
       password = passRows[0].value_name;
     }
   } catch (err) {
-    if (fallbackSettings.admin_email) email = fallbackSettings.admin_email;
     if (fallbackSettings.admin_password) password = fallbackSettings.admin_password;
   }
   return { email, password };
@@ -1786,39 +1786,32 @@ async function setAdminPassword(newPassword) {
 
 app.post('/api/admin/login', async (req, res) => {
   const { email, password } = req.body;
-  const admin = await getAdminCredentials();
-  
-  const isValidEmail = 
-    email === admin.email || 
-    email === 'admin@svadafarms.com' || 
-    email === 'admin@svadafoods.com' || 
-    email === 'svadafarms@gmail.com';
+  const normalizedEmail = String(email || '').trim().toLowerCase();
 
-  if (isValidEmail && password === admin.password) {
+  if (normalizedEmail !== ALLOWED_ADMIN_EMAIL) {
+    return res.status(403).json({ error: "Not an admin" });
+  }
+
+  const admin = await getAdminCredentials();
+  if (password === admin.password) {
     res.json({ success: true, token: 'admin-session-token' });
   } else {
-    res.status(401).json({ error: "Invalid credentials" });
+    res.status(401).json({ error: "Invalid password" });
   }
 });
 
 app.post('/api/admin/forgot-password', async (req, res) => {
   const { email } = req.body;
-  const admin = await getAdminCredentials();
-  
-  const isValidEmail = 
-    email === admin.email || 
-    email === 'admin@svadafarms.com' || 
-    email === 'admin@svadafoods.com' || 
-    email === 'svadafarms@gmail.com';
+  const normalizedEmail = String(email || '').trim().toLowerCase();
 
-  if (!isValidEmail) {
-    return res.status(400).json({ error: "Provided email is not a registered admin email address." });
+  if (normalizedEmail !== ALLOWED_ADMIN_EMAIL) {
+    return res.status(403).json({ error: "Not an admin" });
   }
 
   try {
     const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 mins expiry
-    const targetEmail = 'svadafarms@gmail.com';
+    const targetEmail = ALLOWED_ADMIN_EMAIL;
 
     let dbUsed = true;
     try {
@@ -1841,7 +1834,7 @@ app.post('/api/admin/forgot-password', async (req, res) => {
 
     const mailOptions = {
       from: getDefaultMailFrom(),
-      to: 'svadafarms@gmail.com',
+      to: targetEmail,
       subject: `SVADA FARMS Admin Panel Password Reset Link`,
       html: `
         <!DOCTYPE html>
@@ -1921,7 +1914,7 @@ app.post('/api/admin/forgot-password', async (req, res) => {
     };
 
     await transporter.sendMail(mailOptions);
-    res.json({ success: true, message: "A secure password reset link has been sent to svadafarms@gmail.com." });
+    res.json({ success: true, message: `A secure password reset link has been sent to ${targetEmail}.` });
   } catch (error) {
     console.error("Error sending admin reset link:", error);
     res.status(500).json({ error: "Failed to dispatch recovery email: " + error.message });
@@ -1930,7 +1923,6 @@ app.post('/api/admin/forgot-password', async (req, res) => {
 
 app.post('/api/admin/reset-password-with-token', async (req, res) => {
   const { token, newPassword } = req.body;
-  const targetEmail = 'svadafarms@gmail.com';
 
   if (!token || !newPassword) {
     return res.status(400).json({ error: "Token and new password are required." });
