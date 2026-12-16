@@ -32,7 +32,7 @@ export default function Contact() {
     },
     {
       q: 'Do you ship internationally?',
-      a: 'Currently, our standard WhatsApp checkout supports shipping across India. For bulk international orders, please email svadafarms@gmail.com directly to coordinate customs and courier.'
+      a: 'Currently, our standard WhatsApp checkout supports shipping across India. For bulk international orders, please email support@svadafarms.com directly to coordinate customs and courier.'
     }
   ];
 
@@ -134,7 +134,7 @@ export default function Contact() {
                 </div>
                 <div className="text-left min-w-0 overflow-hidden">
                   <span className="text-[10px] text-primary font-bold uppercase tracking-wider block">Email inbox</span>
-                  <span className="font-bold text-sm text-svada-dark break-all block">svadafarms@gmail.com</span>
+                  <span className="font-bold text-sm text-svada-dark break-all block">support@svadafarms.com</span>
                   <p className="text-[11px] text-svada-light font-light leading-normal">Response within 12 business hours.</p>
                 </div>
               </div>

@@ -215,7 +215,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center space-x-3">
                 <Mail className="h-5 w-5 text-accent flex-shrink-0" />
-                <span>svadafarms@gmail.com</span>
+                <span>support@svadafarms.com</span>
               </li>
             </ul>
             

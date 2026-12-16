@@ -136,7 +136,7 @@ export default function AdminOrders() {
                 <div>
                   <div class="logo" style="line-height: 1; font-size: 26px; font-weight: 900; color: #3B1E0A; font-family: 'Outfit', sans-serif;">SVADA <span style="color: #C2824B;">FARMS</span></div>
                   <p style="margin: 4px 0 0 0; font-size: 11px; color: #666; font-weight: 500; font-family: 'Poppins', sans-serif;">Homemade Foods & Natural Products</p>
-                  <p style="margin: 2px 0 0 0; font-size: 9px; color: #777; font-family: 'Poppins', sans-serif;">📞 +91 90009 55239 | svadafarms@gmail.com</p>
+                  <p style="margin: 2px 0 0 0; font-size: 9px; color: #777; font-family: 'Poppins', sans-serif;">📞 +91 90009 55239 | support@svadafarms.com</p>
                 </div>
               </div>
               <div class="invoice-details">

@@ -126,11 +126,11 @@ export default function Privacy() {
 
           <div className="flex flex-col sm:flex-row gap-4">
             <a 
-              href="mailto:svadafarms@gmail.com"
+              href="mailto:support@svadafarms.com"
               className="flex items-center space-x-3 bg-white/10 hover:bg-white/15 px-5 py-3 rounded-2xl border border-white/10 transition text-sm font-semibold"
             >
               <Mail className="h-4.5 w-4.5 text-secondary" />
-              <span>svadafarms@gmail.com</span>
+              <span>support@svadafarms.com</span>
             </a>
             <a 
               href="tel:+919000955239"

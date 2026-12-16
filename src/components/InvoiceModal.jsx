@@ -104,7 +104,7 @@ export default function InvoiceModal({ order, isOpen, onClose }) {
                 <div>
                   <h1 className="font-outfit font-black text-[#3B1E0A] text-xl leading-none">SVADA FARMS</h1>
                   <p className="text-xs text-svada-light font-medium mt-0.5">Homemade Foods & Natural Products</p>
-                  <p className="text-[10px] text-svada-light mt-0.5">📞 +91 90009 55239 | svadafarms@gmail.com</p>
+                  <p className="text-[10px] text-svada-light mt-0.5">📞 +91 90009 55239 | support@svadafarms.com</p>
                 </div>
               </div>
               <div className="text-right">
