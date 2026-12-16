@@ -85,4 +85,11 @@ CREATE TABLE IF NOT EXISTS admin_reset_tokens (
   expiresAt DATETIME NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS video_chunks (
+  filename VARCHAR(255) NOT NULL,
+  chunk_index INT NOT NULL,
+  data LONGBLOB NOT NULL,
+  PRIMARY KEY (filename, chunk_index)
+);
+
 

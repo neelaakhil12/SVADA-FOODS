@@ -592,6 +592,7 @@ export default function Home() {
       {/* ------------------------------------------------------------
           7.5 WATCH & BUY — DYNAMIC SHOPPABLE VIDEO REELS SECTION
       ------------------------------------------------------------ */}
+      {watchBuyVideos && watchBuyVideos.length > 0 && (
       <section className="py-24 bg-white border-t border-orange-100/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           
@@ -665,6 +666,7 @@ export default function Home() {
 
         </div>
       </section>
+      )}
 
       {/* 8. PREPAID NO COD & SHIPPING SUMMARY NOTE */}
       <section className="py-12 bg-orange-50 border-t border-orange-100">

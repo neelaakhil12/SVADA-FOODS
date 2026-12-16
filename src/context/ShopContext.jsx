@@ -2202,7 +2202,7 @@ export const ShopProvider = ({ children }) => {
       ...catSlides
     ];
   });
-  const [watchBuyVideos, setWatchBuyVideos] = useState(DEFAULT_VIDEOS);
+  const [watchBuyVideos, setWatchBuyVideos] = useState([]);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(3500);
   const [shippingCost, setShippingCost] = useState(90);
 
@@ -2329,15 +2329,11 @@ export const ShopProvider = ({ children }) => {
         return res.json();
       })
       .then(data => {
-        if (data && data.length > 0) {
-          setWatchBuyVideos(data);
-        } else {
-          setWatchBuyVideos(DEFAULT_VIDEOS);
-        }
+        setWatchBuyVideos(Array.isArray(data) ? data : []);
       })
       .catch(err => {
-        console.warn("Using default videos due to API error:", err);
-        setWatchBuyVideos(DEFAULT_VIDEOS);
+        console.warn("Failed to fetch videos:", err);
+        setWatchBuyVideos([]);
       });
 
     // 6. Fetch Settings
@@ -2576,7 +2572,7 @@ export const ShopProvider = ({ children }) => {
     .then(data => {
       fetch(`${API_BASE}/videos`)
         .then(r => r.json())
-        .then(list => { if (list && list.length > 0) setWatchBuyVideos(list); });
+        .then(list => { if (Array.isArray(list)) setWatchBuyVideos(list); });
     })
     .catch(err => {
       console.error("Error creating video:", err);
@@ -2607,7 +2603,7 @@ export const ShopProvider = ({ children }) => {
     .then(() => {
       fetch(`${API_BASE}/videos`)
         .then(r => r.json())
-        .then(list => { if (list && list.length > 0) setWatchBuyVideos(list); });
+        .then(list => { if (Array.isArray(list)) setWatchBuyVideos(list); });
     })
     .catch(err => {
       console.error("Error updating video:", err);
@@ -2636,7 +2632,7 @@ export const ShopProvider = ({ children }) => {
     .then(() => {
       fetch(`${API_BASE}/videos`)
         .then(r => r.json())
-        .then(list => { if (list && list.length > 0) setWatchBuyVideos(list); });
+        .then(list => { if (Array.isArray(list)) setWatchBuyVideos(list); });
     })
     .catch(err => {
       console.error("Error deleting video:", err);

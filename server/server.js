@@ -283,16 +283,80 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
-app.use('/uploads', (req, res, next) => {
-  const filePath = path.join(uploadsDir, req.path);
+const VIDEO_CHUNK_SIZE = 512 * 1024; // 512KB chunks keep MySQL packet sizes safe
+const videoRestoreInFlight = new Map();
+
+async function ensureVideoChunksTable() {
+  await db.query(
+    `CREATE TABLE IF NOT EXISTS video_chunks (
+      filename VARCHAR(255) NOT NULL,
+      chunk_index INT NOT NULL,
+      data LONGBLOB NOT NULL,
+      PRIMARY KEY (filename, chunk_index)
+    )`
+  );
+}
+
+async function persistVideoToDb(filename, filePath) {
+  await ensureVideoChunksTable();
+  const buffer = await fs.promises.readFile(filePath);
+  await db.query("DELETE FROM video_chunks WHERE filename = ?", [filename]);
+  let chunkIndex = 0;
+  for (let offset = 0; offset < buffer.length; offset += VIDEO_CHUNK_SIZE) {
+    const chunk = buffer.subarray(offset, offset + VIDEO_CHUNK_SIZE);
+    await db.query(
+      "INSERT INTO video_chunks (filename, chunk_index, data) VALUES (?, ?, ?)",
+      [filename, chunkIndex, chunk]
+    );
+    chunkIndex += 1;
+  }
+}
+
+async function restoreVideoFromDb(filename, destPath) {
+  if (videoRestoreInFlight.has(filename)) {
+    return videoRestoreInFlight.get(filename);
+  }
+  const promise = (async () => {
+    try {
+      const [rows] = await db.query(
+        "SELECT data FROM video_chunks WHERE filename = ? ORDER BY chunk_index ASC",
+        [filename]
+      );
+      if (!rows || rows.length === 0) return false;
+      const fullBuffer = Buffer.concat(rows.map((r) => r.data));
+      const tempPath = `${destPath}.tmp-${Date.now()}`;
+      await fs.promises.writeFile(tempPath, fullBuffer);
+      await fs.promises.rename(tempPath, destPath);
+      return true;
+    } catch (err) {
+      console.warn(`Failed to restore video ${filename} from MySQL:`, err.message);
+      return false;
+    } finally {
+      videoRestoreInFlight.delete(filename);
+    }
+  })();
+  videoRestoreInFlight.set(filename, promise);
+  return promise;
+}
+
+app.use('/uploads', async (req, res, next) => {
+  const safeFilename = path.basename(req.path || '');
+  if (!safeFilename || safeFilename === 'uploads') {
+    return res.status(404).send('File not found');
+  }
+  const filePath = path.join(uploadsDir, safeFilename);
   if (fs.existsSync(filePath)) {
     return next();
   }
-  // Redirect to live website uploads if the image is missing locally ONLY on localhost
+  const restored = await restoreVideoFromDb(safeFilename, filePath);
+  if (restored && fs.existsSync(filePath)) {
+    return next();
+  }
+  // Redirect to live website uploads if the file is missing locally ONLY on localhost
   if (req.hostname === 'localhost' || req.hostname === '127.0.0.1') {
     return res.redirect(`https://svadafarms.com/uploads${req.path}`);
   }
-  next();
+  return res.status(404).send('File not found');
 });
 app.use('/uploads', express.static(uploadsDir));
 
@@ -448,22 +512,6 @@ async function checkAndInitDatabase() {
         console.log("Products seeded successfully.");
       } else {
         console.log("Products already exist. Skipping products seed.");
-      }
-
-      // Check and Seed Videos if empty
-      const [videoRows] = await db.query("SELECT COUNT(*) as count FROM watch_buy_videos");
-      if (videoRows[0].count === 0) {
-        console.log("Seeding watch_buy_videos table...");
-        for (const v of VIDEOS_DATA) {
-          await db.query(
-            `INSERT INTO watch_buy_videos (id, videoUrl, title, \`desc\`, keyword) 
-             VALUES (?, ?, ?, ?, ?)`,
-            [v.id, v.videoUrl, v.title, v.desc || '', v.keyword]
-          );
-        }
-        console.log("Watch & Buy videos seeded successfully.");
-      } else {
-        console.log("Watch & Buy videos already exist. Skipping seed.");
       }
     }
 
@@ -1267,11 +1315,16 @@ app.get('/api/videos', async (req, res) => {
   }
 });
 
-// Single Video Upload Endpoint
-app.post('/api/videos/upload', upload.single('video'), (req, res) => {
+// Single Video Upload Endpoint (persists to disk + MySQL chunks so Hostinger redeploys never wipe uploads)
+app.post('/api/videos/upload', upload.single('video'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No video file provided." });
+    }
+    try {
+      await persistVideoToDb(req.file.filename, req.file.path);
+    } catch (dbErr) {
+      console.warn("Could not persist uploaded video to MySQL chunks:", dbErr.message);
     }
     const fileUrl = `/uploads/${req.file.filename}`;
     res.json({ success: true, videoUrl: fileUrl });
@@ -1391,6 +1444,12 @@ app.delete('/api/videos/:id', async (req, res) => {
 
     if (videoRecord) {
       deleteDiskFile(videoRecord);
+      if (videoRecord.videoUrl && videoRecord.videoUrl.startsWith('/uploads/')) {
+        const filename = path.basename(videoRecord.videoUrl);
+        try {
+          await db.query("DELETE FROM video_chunks WHERE filename = ?", [filename]);
+        } catch (_) {}
+      }
     }
 
     res.json({ message: "Video record deleted" });
